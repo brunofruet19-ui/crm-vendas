@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRM Vendas & Visitas</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/date-fns@2.29.3/index.min.js"></script>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loading-spinner"></div>
+        <p>Carregando CRM...</p>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <h1 class="header-title">📊 CRM Vendas & Visitas</h1>
+            
+            <!-- Filtros Rápidos -->
+            <div class="quick-filters">
+                <select id="filter-anomes" class="filter-select">
+                    <option value="">Todos os Meses</option>
+                </select>
+                
+                <select id="filter-consultor" class="filter-select">
+                    <option value="">Todos os Consultores</option>
+                </select>
+                
+                <select id="filter-filial" class="filter-select">
+                    <option value="">Todas as Filiais</option>
+                </select>
+                
+                <select id="filter-linha" class="filter-select">
+                    <option value="">Todas as Linhas</option>
+                </select>
+            </div>
+
+            <!-- Ações Principais -->
+            <div class="header-actions">
+                <button id="btn-nova-visita" class="btn-primary">+ Visita</button>
+                <button id="btn-nova-revenda" class="btn-secondary">+ Revenda</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="navigation">
+        <button class="nav-item active" data-page="painel">
+            <span class="nav-icon">🏠</span>
+            <span class="nav-text">Painel</span>
+        </button>
+        <button class="nav-item" data-page="vendas">
+            <span class="nav-icon">💰</span>
+            <span class="nav-text">Vendas</span>
+        </button>
+        <button class="nav-item" data-page="radar">
+            <span class="nav-icon">🎯</span>
+            <span class="nav-text">Radar</span>
+        </button>
+        <button class="nav-item" data-page="impacto">
+            <span class="nav-icon">📈</span>
+            <span class="nav-text">ROI</span>
+        </button>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        
+        <!-- Painel Geral -->
+        <div id="page-painel" class="page active">
+            <div class="page-header">
+                <h2>Painel Geral</h2>
+                <p class="page-subtitle">Visão geral dos principais indicadores</p>
+            </div>
+            
+            <div class="metrics-grid">
+                <div class="metric-card primary">
+                    <div class="metric-icon">💰</div>
+                    <div class="metric-content">
+                        <h3>Faturamento Total</h3>
+                        <div class="metric-value" id="metric-faturamento">R$ 0,00</div>
+                        <div class="metric-change" id="metric-faturamento-change">+0%</div>
+                    </div>
+                </div>
+                
+                <div class="metric-card success">
+                    <div class="metric-icon">👥</div>
+                    <div class="metric-content">
+                        <h3>Total Visitas</h3>
+                        <div class="metric-value" id="metric-visitas">0</div>
+                        <div class="metric-change" id="metric-visitas-change">+0%</div>
+                    </div>
+                </div>
+                
+                <div class="metric-card info">
+                    <div class="metric-icon">🎯</div>
+                    <div class="metric-content">
+                        <h3>Ticket Médio</h3>
+                        <div class="metric-value" id="metric-ticket">R$ 0,00</div>
+                        <div class="metric-change" id="metric-ticket-change">+0%</div>
+                    </div>
+                </div>
+                
+                <div class="metric-card warning">
+                    <div class="metric-icon">📊</div>
+                    <div class="metric-content">
+                        <h3>% Meta</h3>
+                        <div class="metric-value" id="metric-percentual-meta">0%</div>
+                        <div class="metric-change" id="metric-percentual-meta-change">+0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <h3>Faturamento por Mês</h3>
+                <canvas id="chart-faturamento-mensal" height="300"></canvas>
+            </div>
+        </div>
+
+        <!-- Análise de Vendas -->
+        <div id="page-vendas" class="page">
+            <div class="page-header">
+                <h2>Análise de Vendas</h2>
+                <p class="page-subtitle">Performance por consultor e comparação com metas</p>
+            </div>
+            
+            <div class="table-container">
+                <table class="data-table" id="vendas-table">
+                    <thead>
+                        <tr>
+                            <th>Consultor</th>
+                            <th>Faturamento</th>
+                            <th>Meta</th>
+                            <th>% Atingida</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vendas-table-body">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="chart-container">
+                <h3>Performance vs Meta por Consultor</h3>
+                <canvas id="chart-vendas-consultor" height="300"></canvas>
+            </div>
+        </div>
+
+        <!-- Radar de Visitas -->
+        <div id="page-radar" class="page">
+            <div class="page-header">
+                <h2>Radar de Visitas</h2>
+                <p class="page-subtitle">Controle de visitas e status das revendas</p>
+            </div>
+            
+            <div class="table-container">
+                <div class="table-controls">
+                    <input type="text" id="search-revendas" placeholder="🔍 Buscar revenda..." class="search-input">
+                </div>
+                
+                <table class="data-table" id="radar-table">
+                    <thead>
+                        <tr>
+                            <th>Revenda</th>
+                            <th>Última Visita</th>
+                            <th>Dias</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="radar-table-body">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="chart-container">
+                <h3>Distribuição de Ações Realizadas</h3>
+                <canvas id="chart-acoes" height="300"></canvas>
+            </div>
+        </div>
+
+        <!-- Impacto & ROI -->
+        <div id="page-impacto" class="page">
+            <div class="page-header">
+                <h2>Impacto & ROI</h2>
+                <p class="page-subtitle">Análise do impacto das visitas nas vendas</p>
+            </div>
+            
+            <div class="metrics-grid">
+                <div class="metric-card success">
+                    <div class="metric-icon">📈</div>
+                    <div class="metric-content">
+                        <h3>Impacto Médio</h3>
+                        <div class="metric-value" id="metric-impacto">0%</div>
+                        <div class="metric-subtitle">Aumento pós-visita</div>
+                    </div>
+                </div>
+                
+                <div class="metric-card primary">
+                    <div class="metric-icon">💲</div>
+                    <div class="metric-content">
+                        <h3>Vendas Influenciadas</h3>
+                        <div class="metric-value" id="metric-vendas-influenciadas">R$ 0,00</div>
+                        <div class="metric-subtitle">Valor incremental</div>
+                    </div>
+                </div>
+                
+                <div class="metric-card info">
+                    <div class="metric-icon">🎯</div>
+                    <div class="metric-content">
+                        <h3>Taxa Conversão</h3>
+                        <div class="metric-value" id="metric-taxa-conversao">0%</div>
+                        <div class="metric-subtitle">Visitas com impacto positivo</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <h3>Ranking por Tipo de Ação</h3>
+                <table class="data-table" id="ranking-table">
+                    <thead>
+                        <tr>
+                            <th>Ação</th>
+                            <th>Qtd Visitas</th>
+                            <th>Impacto Médio</th>
+                            <th>ROI Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ranking-table-body">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Nova Visita -->
+    <div id="modal-nova-visita" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Nova Visita</h3>
+                <button class="modal-close" onclick="closeModal('modal-nova-visita')">&times;</button>
+            </div>
+            <form id="form-nova-visita">
+                <div class="form-group">
+                    <label for="visita-data">Data da Visita</label>
+                    <input type="date" id="visita-data" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="visita-consultor">Consultor</label>
+                    <select id="visita-consultor" required>
+                        <option value="">Selecione um consultor</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="visita-revenda">Revenda</label>
+                    <select id="visita-revenda" required>
+                        <option value="">Selecione uma revenda</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Ações Realizadas</label>
+                    <div class="checkbox-group" id="acoes-checkboxes">
+                        <label><input type="checkbox" value="Apresentação de produtos"> Apresentação de produtos</label>
+                        <label><input type="checkbox" value="Negociação de preços"> Negociação de preços</label>
+                        <label><input type="checkbox" value="Treinamento equipe"> Treinamento equipe</label>
+                        <label><input type="checkbox" value="Análise de estoque"> Análise de estoque</label>
+                        <label><input type="checkbox" value="Prospecção novos produtos"> Prospecção novos produtos</label>
+                        <label><input type="checkbox" value="Follow-up pedidos"> Follow-up pedidos</label>
+                        <label><input type="checkbox" value="Atendimento pós-venda"> Atendimento pós-venda</label>
+                        <label><input type="checkbox" value="Levantamento necessidades"> Levantamento necessidades</label>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="visita-observacoes">Observações</label>
+                    <textarea id="visita-observacoes" rows="3" placeholder="Descreva os detalhes da visita..."></textarea>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal('modal-nova-visita')">Cancelar</button>
+                    <button type="submit" class="btn-primary">Salvar Visita</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Nova Revenda -->
+    <div id="modal-nova-revenda" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Nova Revenda</h3>
+                <button class="modal-close" onclick="closeModal('modal-nova-revenda')">&times;</button>
+            </div>
+            <p class="modal-info">Para adicionar uma nova revenda, adicione uma linha na planilha "Cadastro_Revendas" com os seguintes campos:</p>
+            <ul class="modal-list">
+                <li><strong>ID_Revenda:</strong> Código único (ex: R009)</li>
+                <li><strong>NomeRevenda:</strong> Nome da empresa</li>
+                <li><strong>ID_Filial:</strong> Código da filial (F01, F02, F03)</li>
+                <li><strong>NomeFilial:</strong> Nome da filial</li>
+                <li><strong>Cidade:</strong> Cidade da revenda</li>
+                <li><strong>Estado:</strong> UF (ex: RS)</li>
+            </ul>
+            <div class="form-actions">
+                <button type="button" class="btn-primary" onclick="closeModal('modal-nova-revenda')">Entendido</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
